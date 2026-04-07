@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Commerce Multi-Vendor GUI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #000000;
+            color: #000000;
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .glass-panel { background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(226, 232, 240, 0.8); }
+        .category-card:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .transition-all { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar: Marketplace (MFD Level) -->
+    <aside class="w-72 bg-white border-r border-slate-200 flex flex-col shrink-0">
+        <div class="p-6 border-b border-slate-100">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="bg-indigo-600 p-2 rounded-lg text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                </div>
+                <h1 class="text-lg font-bold tracking-tight">Marketplace</h1>
+            </div>
+            
+            <button onclick="showStoreModal()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition-all shadow-md shadow-indigo-100">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                New Storefront
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 space-y-1 custom-scrollbar">
+            <h3 class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Registered Vendors</h3>
+            <div id="store-list" class="space-y-1">
+                <!-- Stores injected here -->
+                <p class="text-xs text-slate-400 px-3 italic">No stores created yet.</p>
+            </div>
+        </div>
+
+        <div class="p-4 border-t border-slate-100 bg-slate-50">
+            <div class="flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-200 shadow-sm">
+                <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold text-xs">A</div>
+                <div class="flex-1 overflow-hidden">
+                    <p class="text-xs font-bold truncate">Admin Root</p>
+                    <p class="text-[10px] text-slate-500">Global Manager</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex flex-col bg-slate-50 overflow-hidden">
+        
+        <!-- Header: Path & Context (UFD Level) -->
+        <header class="h-16 bg-white border-b border-slate-200 px-8 flex items-center justify-between shrink-0">
+            <div id="breadcrumb" class="flex items-center text-sm font-medium">
+                <span class="text-slate-400">Inventory</span>
+                <!-- Breadcrumbs injected here -->
+            </div>
+
+            <div id="active-user-badge" class="hidden flex items-center gap-2 px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-100">
+                <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                <span id="active-seller-name" class="text-xs font-bold"></span>
+            </div>
+        </header>
+
+        <!-- Dynamic Content Area (Tree Structure) -->
+        <div id="workspace" class="flex-1 overflow-y-auto p-8 custom-scrollbar">
+            <!-- Initial Empty State -->
+            <div id="empty-state" class="h-full flex flex-col items-center justify-center text-center">
+                <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mb-4">
+                    <svg class="w-10 h-10 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                </div>
+                <h2 class="text-xl font-bold text-slate-700 mb-1">No Active Store</h2>
+                <p class="text-slate-400 max-w-xs">Select a vendor from the sidebar or create a new one to manage inventory.</p>
+            </div>
+
+            <!-- Active Store View -->
+            <div id="store-view" class="hidden space-y-8">
+                <!-- Action Bar -->
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 id="view-title" class="text-2xl font-bold text-slate-800">Store Dashboard</h2>
+                        <p class="text-sm text-slate-500">Manage your categories and product listings.</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="showSectionModal()" class="flex items-center gap-2 py-2 px-4 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-semibold transition-all">
+                            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
+                            New Section
+                        </button>
+                        <button onclick="showProductModal()" class="flex items-center gap-2 py-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition-all shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                            List Product
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Content Grid -->
+                <div id="inventory-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <!-- Sections and Products injected here -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Global Modals (Hidden by default) -->
+    <div id="modal-overlay" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-6">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                <h3 id="modal-title" class="font-bold text-lg">Modal Title</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div id="modal-form-content">
+                    <!-- Dynamic inputs -->
+                </div>
+                <button id="modal-submit-btn" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-all">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Data Persistence Simulation ---
+        const Marketplace = {
+            sellers: {
+                "Amazonics": { 
+                    type: 'category', 
+                    items: {
+                        "Electronics": { 
+                            type: 'category', 
+                            items: {
+                                "Laptop Pro": { type: 'product', price: 1200, sku: "LP-99", timestamp: "10:30 AM" }
+                            }
+                        }
+                    } 
+                }
+            },
+            currentSeller: null,
+            currentPath: []
+        };
+
+        const elements = {
+            storeList: document.getElementById('store-list'),
+            workspace: document.getElementById('workspace'),
+            emptyState: document.getElementById('empty-state'),
+            storeView: document.getElementById('store-view'),
+            grid: document.getElementById('inventory-grid'),
+            activeBadge: document.getElementById('active-user-badge'),
+            sellerName: document.getElementById('active-seller-name'),
+            viewTitle: document.getElementById('view-title'),
+            breadcrumb: document.getElementById('breadcrumb'),
+            overlay: document.getElementById('modal-overlay'),
+            modalTitle: document.getElementById('modal-title'),
+            modalContent: document.getElementById('modal-form-content'),
+            modalBtn: document.getElementById('modal-submit-btn')
+        };
+
+        // --- Core UI Logic ---
+
+        function renderStores() {
+            const sellers = Object.keys(Marketplace.sellers);
+            elements.storeList.innerHTML = sellers.map(s => `
+                <button onclick="openStore('${s}')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all ${Marketplace.currentSeller === s ? 'bg-indigo-50 text-indigo-700 font-bold ring-1 ring-indigo-200' : 'hover:bg-slate-50 text-slate-600'}">
+                    <div class="w-8 h-8 rounded-lg ${Marketplace.currentSeller === s ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500'} flex items-center justify-center text-xs">🏪</div>
+                    <span class="flex-1 text-left text-sm truncate">${s}</span>
+                </button>
+            `).join('') || '<p class="text-xs text-slate-400 px-3 italic">No stores created yet.</p>';
+        }
+
+        function openStore(name) {
+            Marketplace.currentSeller = name;
+            Marketplace.currentPath = [];
+            renderWorkspace();
+            renderStores();
+        }
+
+        function getDir() {
+            if (!Marketplace.currentSeller) return null;
+            let curr = Marketplace.sellers[Marketplace.currentSeller];
+            for (const seg of Marketplace.currentPath) {
+                if (curr.items[seg] && curr.items[seg].type === 'category') curr = curr.items[seg];
+            }
+            return curr;
+        }
+
+        function navigate(section) {
+            Marketplace.currentPath.push(section);
+            renderWorkspace();
+        }
+
+        function goBackTo(depth) {
+            Marketplace.currentPath = Marketplace.currentPath.slice(0, depth);
+            renderWorkspace();
+        }
+
+        function renderWorkspace() {
+            if (!Marketplace.currentSeller) {
+                elements.emptyState.classList.remove('hidden');
+                elements.storeView.classList.add('hidden');
+                elements.activeBadge.classList.add('hidden');
+                return;
+            }
+
+            elements.emptyState.classList.add('hidden');
+            elements.storeView.classList.remove('hidden');
+            elements.activeBadge.classList.remove('hidden');
+            elements.sellerName.innerText = Marketplace.currentSeller;
+            
+            const dir = getDir();
+            elements.viewTitle.innerText = Marketplace.currentPath.length ? Marketplace.currentPath[Marketplace.currentPath.length - 1] : `${Marketplace.currentSeller} Dashboard`;
+            
+            // Breadcrumbs
+            elements.breadcrumb.innerHTML = `
+                <button onclick="goBackTo(0)" class="hover:text-indigo-600">Home</button>
+                ${Marketplace.currentPath.map((p, i) => `
+                    <svg class="w-4 h-4 mx-2 text-slate-300" fill="currentColor" viewBox="0 0 20 20"><path d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"></path></svg>
+                    <button onclick="goBackTo(${i + 1})" class="${i === Marketplace.currentPath.length - 1 ? 'text-indigo-600 font-bold' : 'hover:text-indigo-600'}">${p}</button>
+                `).join('')}
+            `;
+
+            // Grid Items
+            const items = Object.entries(dir.items).sort((a, b) => (b[1].type === 'category' ? 1 : -1));
+            elements.grid.innerHTML = items.map(([name, item]) => {
+                if (item.type === 'category') {
+                    return `
+                        <div class="category-card p-5 bg-white rounded-2xl border border-slate-200 shadow-sm transition-all cursor-pointer group" onclick="navigate('${name}')">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
+                                </div>
+                                <button onclick="event.stopPropagation(); deleteItem('${name}')" class="text-slate-300 hover:text-red-500 transition-all">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                </button>
+                            </div>
+                            <h4 class="font-bold text-slate-800">${name}</h4>
+                            <p class="text-xs text-slate-400 font-medium">${Object.keys(item.items).length} objects inside</p>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="p-5 bg-white rounded-2xl border border-slate-200 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="px-2 py-1 bg-slate-100 text-[10px] font-bold text-slate-500 rounded uppercase tracking-wider">Product</div>
+                                <button onclick="deleteItem('${name}')" class="text-slate-300 hover:text-red-500 transition-all">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                </button>
+                            </div>
+                            <h4 class="font-bold text-slate-800 mb-1">${name}</h4>
+                            <div class="flex items-baseline gap-1 mb-3">
+                                <span class="text-xs text-slate-400 font-medium">$</span>
+                                <span class="text-lg font-bold text-indigo-600">${item.price}</span>
+                            </div>
+                            <div class="pt-3 border-t border-slate-50 flex justify-between items-center text-[10px] text-slate-400">
+                                <span>SKU: ${item.sku}</span>
+                                <span>Updated ${item.timestamp}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            }).join('') || '<div class="col-span-full py-20 text-center text-slate-400 text-sm">This section is empty. List a product or add a section to get started.</div>';
+        }
+
+        // --- Modals & Actions ---
+
+        function showStoreModal() {
+            elements.modalTitle.innerText = "Register New Storefront";
+            elements.modalContent.innerHTML = `
+                <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Store Name</label>
+                <input type="text" id="m-store-name" class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="e.g. Nike Official">
+            `;
+            elements.modalBtn.onclick = () => {
+                const name = document.getElementById('m-store-name').value.trim();
+                if (name) {
+                    Marketplace.sellers[name] = { type: 'category', items: {} };
+                    closeModal();
+                    openStore(name);
+                }
+            };
+            elements.overlay.classList.remove('hidden');
+        }
+
+        function showSectionModal() {
+            elements.modalTitle.innerText = "Add Inventory Section";
+            elements.modalContent.innerHTML = `
+                <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Section Name</label>
+                <input type="text" id="m-section-name" class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="e.g. Summer Collection">
+            `;
+            elements.modalBtn.onclick = () => {
+                const name = document.getElementById('m-section-name').value.trim();
+                const dir = getDir();
+                if (name && dir && !dir.items[name]) {
+                    dir.items[name] = { type: 'category', items: {} };
+                    closeModal();
+                    renderWorkspace();
+                }
+            };
+            elements.overlay.classList.remove('hidden');
+        }
+
+        function showProductModal() {
+            elements.modalTitle.innerText = "List New Product";
+            elements.modalContent.innerHTML = `
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Product Name</label>
+                        <input type="text" id="m-p-name" class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="e.g. Air Force 1">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Price ($)</label>
+                            <input type="number" id="m-p-price" class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="99.99">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase mb-2">SKU Code</label>
+                            <input type="text" id="m-p-sku" class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="NIKE-AF1">
+                        </div>
+                    </div>
+                </div>
+            `;
+            elements.modalBtn.onclick = () => {
+                const name = document.getElementById('m-p-name').value.trim();
+                const price = document.getElementById('m-p-price').value || 0;
+                const sku = document.getElementById('m-p-sku').value || "GEN-001";
+                const dir = getDir();
+                if (name && dir && !dir.items[name]) {
+                    dir.items[name] = { 
+                        type: 'product', 
+                        price, 
+                        sku, 
+                        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
+                    };
+                    closeModal();
+                    renderWorkspace();
+                }
+            };
+            elements.overlay.classList.remove('hidden');
+        }
+
+        function deleteItem(name) {
+            const dir = getDir();
+            if (dir && dir.items[name]) {
+                delete dir.items[name];
+                renderWorkspace();
+            }
+        }
+
+        function closeModal() {
+            elements.overlay.classList.add('hidden');
+        }
+
+        // Initialize
+        renderStores();
+        renderWorkspace();
+
+    </script>
+</body>
+</html>
